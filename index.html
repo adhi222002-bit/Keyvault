@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KeyVault">
+<meta name="theme-color" content="#00e5a0">
+<title>KeyVault — Password Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #1a1d24;
+    --border: #2a2d35;
+    --accent: #00e5a0;
+    --accent2: #005c41;
+    --danger: #ff4d6d;
+    --text: #e8eaf0;
+    --muted: #6b7080;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 32px 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .logo {
+    width: 48px;
+    height: 48px;
+    background: var(--accent);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+    box-shadow: 0 0 24px rgba(0,229,160,0.3);
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  h1 span { color: var(--accent); }
+
+  .tagline {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+    flex: 1;
+  }
+
+  .stat-val {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--accent);
+    font-family: var(--mono);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+
+  /* Add form */
+  .add-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-title::before {
+    content: '';
+    width: 3px;
+    height: 13px;
+    background: var(--accent);
+    border-radius: 2px;
+    display: inline-block;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .form-grid .full { grid-column: 1/-1; }
+
+  .field-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: var(--mono);
+  }
+
+  input[type="text"],
+  input[type="password"],
+  input[type="url"],
+  select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 13px;
+    outline: none;
+    width: 100%;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0,229,160,0.1);
+  }
+
+  .pw-wrap {
+    position: relative;
+  }
+
+  .pw-wrap input { padding-right: 90px; }
+
+  .pw-actions {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    gap: 4px;
+  }
+
+  .icon-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .icon-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .btn {
+    padding: 11px 22px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    flex: 1;
+  }
+
+  .btn-primary:hover { box-shadow: 0 0 20px rgba(0,229,160,0.4); transform: translateY(-1px); }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .btn-ghost:hover { border-color: var(--muted); color: var(--text); }
+
+  /* Search */
+  .search-bar {
+    position: relative;
+    margin-bottom: 20px;
+  }
+
+  .search-bar input {
+    width: 100%;
+    padding: 12px 14px 12px 42px;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 15px;
+    pointer-events: none;
+  }
+
+  /* Password list */
+  .list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .count-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 12px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--muted);
+  }
+
+  #pwList { display: flex; flex-direction: column; gap: 10px; }
+
+  .pw-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: border-color 0.2s, transform 0.15s;
+    animation: slideIn 0.2s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .pw-card:hover { border-color: rgba(0,229,160,0.3); transform: translateX(3px); }
+
+  .site-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+    font-family: var(--mono);
+    color: var(--accent);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .pw-info { flex: 1; min-width: 0; }
+
+  .pw-site {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pw-user {
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .pw-masked {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-top: 4px;
+  }
+
+  .cat-badge {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  .copy-btn {
+    background: rgba(0,229,160,0.1);
+    border: 1px solid rgba(0,229,160,0.2);
+    color: var(--accent);
+  }
+
+  .copy-btn:hover { background: rgba(0,229,160,0.2); }
+
+  .del-btn { background: rgba(255,77,109,0.08); border: 1px solid rgba(255,77,109,0.2); color: var(--danger); }
+  .del-btn:hover { background: rgba(255,77,109,0.2); }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    background: var(--accent);
+    color: #000;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    font-family: var(--mono);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.25s;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Empty state */
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+
+  .empty-icon { font-size: 48px; margin-bottom: 14px; }
+  .empty p { font-size: 14px; }
+
+  /* Strength meter */
+  .strength-bar {
+    height: 3px;
+    border-radius: 2px;
+    background: var(--border);
+    margin-top: 6px;
+    overflow: hidden;
+  }
+
+  .strength-fill {
+    height: 100%;
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.3s, background 0.3s;
+  }
+
+  @media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .form-grid .full { grid-column: 1; }
+    .stats-bar { gap: 10px; }
+    .stat { padding: 12px 14px; }
+    .stat-val { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">🔐</div>
+    <div>
+      <h1>Key<span>Vault</span></h1>
+      <div class="tagline">Local Password Manager · Adhi Edition</div>
+    </div>
+  </header>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat">
+      <div class="stat-val" id="totalCount">0</div>
+      <div class="stat-label">Saved Entries</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="catCount">0</div>
+      <div class="stat-label">Categories</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="recentCount">0</div>
+      <div class="stat-label">Added Today</div>
+    </div>
+  </div>
+
+  <!-- Add Form -->
+  <div class="add-section">
+    <div class="section-title">Add New Entry</div>
+    <div class="form-grid">
+      <div class="field-wrap">
+        <label>Site / App Name</label>
+        <input type="text" id="siteName" placeholder="e.g. Instagram">
+      </div>
+      <div class="field-wrap">
+        <label>Category</label>
+        <select id="catSelect">
+          <option value="Social">Social Media</option>
+          <option value="Bank">Banking</option>
+          <option value="Email">Email</option>
+          <option value="Work">Work</option>
+          <option value="Shopping">Shopping</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="field-wrap">
+        <label>Username / Email</label>
+        <input type="text" id="userName" placeholder="your@email.com">
+      </div>
+      <div class="field-wrap">
+        <label>Password</label>
+        <div class="pw-wrap">
+          <input type="password" id="pwInput" placeholder="Enter password" oninput="checkStrength()">
+          <div class="pw-actions">
+            <button class="icon-btn" onclick="togglePwInput()" title="Show/Hide">👁</button>
+            <button class="icon-btn" onclick="generatePw()" title="Generate">⚡</button>
+          </div>
+        </div>
+        <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+      </div>
+      <div class="field-wrap">
+        <label>Notes (optional)</label>
+        <input type="text" id="noteInput" placeholder="Any note...">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="addEntry()">＋ Save Entry</button>
+      <button class="btn btn-ghost" onclick="clearForm()">Clear</button>
+    </div>
+  </div>
+
+  <!-- Search + List -->
+  <div class="search-bar">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Search by site or username..." oninput="renderList()">
+  </div>
+
+  <div class="list-header">
+    <div class="section-title" style="margin:0">Saved Passwords</div>
+    <div class="count-badge" id="countBadge">0 entries</div>
+  </div>
+
+  <div id="pwList"></div>
+</div>
+
+<div id="toast">✓ Copied!</div>
+
+<script>
+const STORE_KEY = 'keyvault_adhi_v1';
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+  catch { return []; }
+}
+
+function save(data) {
+  localStorage.setItem(STORE_KEY, JSON.stringify(data));
+}
+
+function categoryEmoji(cat) {
+  const map = { Social:'📱', Bank:'🏦', Email:'📧', Work:'💼', Shopping:'🛒', Other:'🔑' };
+  return map[cat] || '🔑';
+}
+
+function renderList() {
+  const data = load();
+  const query = document.getElementById('searchInput').value.toLowerCase();
+  const filtered = query
+    ? data.filter(e => e.site.toLowerCase().includes(query) || e.user.toLowerCase().includes(query))
+    : data;
+
+  const list = document.getElementById('pwList');
+  document.getElementById('countBadge').textContent = `${filtered.length} entries`;
+
+  if (filtered.length === 0) {
+    list.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">🗄️</div>
+        <p>${query ? 'No results found' : 'No entries yet. Add your first password!'}</p>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map((e, i) => {
+    const realIdx = data.findIndex(d => d.id === e.id);
+    return `
+    <div class="pw-card">
+      <div class="site-icon">${e.site.charAt(0)}</div>
+      <div class="pw-info">
+        <div class="pw-site">${esc(e.site)} ${categoryEmoji(e.cat)}</div>
+        <div class="pw-user">${esc(e.user)}</div>
+        <div class="pw-masked" id="pw_disp_${e.id}">••••••••••</div>
+        ${e.note ? `<div class="pw-user" style="margin-top:2px;color:#6b7080">📝 ${esc(e.note)}</div>` : ''}
+      </div>
+      <span class="cat-badge">${esc(e.cat)}</span>
+      <div class="card-actions">
+        <button class="icon-btn" onclick="togglePwCard('${e.id}', '${btoa(e.pw)}')" title="Show">👁</button>
+        <button class="icon-btn copy-btn" onclick="copyPw('${btoa(e.pw)}')" title="Copy">📋</button>
+        <button class="icon-btn del-btn" onclick="deleteEntry('${e.id}')" title="Delete">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  updateStats(data);
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function updateStats(data) {
+  document.getElementById('totalCount').textContent = data.length;
+  const cats = new Set(data.map(e => e.cat));
+  document.getElementById('catCount').textContent = cats.size;
+  const today = new Date().toDateString();
+  const todayCount = data.filter(e => new Date(e.ts).toDateString() === today).length;
+  document.getElementById('recentCount').textContent = todayCount;
+}
+
+function addEntry() {
+  const site = document.getElementById('siteName').value.trim();
+  const user = document.getElementById('userName').value.trim();
+  const pw   = document.getElementById('pwInput').value;
+  const cat  = document.getElementById('catSelect').value;
+  const note = document.getElementById('noteInput').value.trim();
+
+  if (!site || !user || !pw) {
+    showToast('⚠ Fill all required fields!', '#ff4d6d');
+    return;
+  }
+
+  const data = load();
+  data.unshift({ id: Date.now().toString(), site, user, pw, cat, note, ts: Date.now() });
+  save(data);
+  clearForm();
+  renderList();
+  showToast('✓ Entry Saved!');
+}
+
+function deleteEntry(id) {
+  if (!confirm('Delete this entry?')) return;
+  const data = load().filter(e => e.id !== id);
+  save(data);
+  renderList();
+  showToast('🗑 Deleted', '#ff4d6d');
+}
+
+function copyPw(encoded) {
+  navigator.clipboard.writeText(atob(encoded));
+  showToast('📋 Password Copied!');
+}
+
+const toggleState = {};
+function togglePwCard(id, encoded) {
+  const el = document.getElementById('pw_disp_' + id);
+  if (!el) return;
+  toggleState[id] = !toggleState[id];
+  el.textContent = toggleState[id] ? atob(encoded) : '••••••••••';
+  el.style.color = toggleState[id] ? 'var(--accent)' : '';
+  el.style.fontFamily = 'var(--mono)';
+}
+
+function togglePwInput() {
+  const inp = document.getElementById('pwInput');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function generatePw() {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
+  let pw = '';
+  for (let i = 0; i < 16; i++) pw += chars[Math.floor(Math.random() * chars.length)];
+  document.getElementById('pwInput').value = pw;
+  document.getElementById('pwInput').type = 'text';
+  checkStrength();
+}
+
+function checkStrength() {
+  const pw = document.getElementById('pwInput').value;
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (pw.length >= 12) score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  const fill = document.getElementById('strengthFill');
+  const pct = [0,20,40,65,85,100][score];
+  const color = ['#ff4d6d','#ff4d6d','#ffd166','#06d6a0','#00e5a0'][Math.min(score,4)];
+  fill.style.width = pct + '%';
+  fill.style.background = color;
+}
+
+function clearForm() {
+  ['siteName','userName','pwInput','noteInput'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('strengthFill').style.width = '0%';
+}
+
+let toastTimer;
+function showToast(msg, color) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = color || 'var(--accent)';
+  t.style.color = color ? '#fff' : '#000';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// Init
+renderList();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .then(() => console.log("SW registered"))
+      .catch(e => console.log("SW error", e));
+  });
+}
+</script>
+</body>
+</html>
